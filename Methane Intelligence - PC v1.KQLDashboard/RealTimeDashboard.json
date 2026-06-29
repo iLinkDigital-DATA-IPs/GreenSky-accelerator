@@ -1535,7 +1535,7 @@
       "kind": "kusto-trident",
       "name": "Operations_KQL",
       "clusterUri": "",
-      "databaseArtifactId": "344eaca8-f187-48cb-b2ca-70f1de0ce025",
+      "databaseArtifactId": "a47a768a-cf4a-46d2-927d-6042ff28f424",
       "database": "050b7f08-b83c-a888-480c-a51e7fa3d871",
       "workspace": "00000000-0000-0000-0000-000000000000",
       "id": "45111dc0-5b37-4916-bed1-928c6df43884"
@@ -1642,7 +1642,7 @@
         "kind": "inline",
         "dataSourceId": "45111dc0-5b37-4916-bed1-928c6df43884"
       },
-      "text": "// -- Tile 1.10: Financial Impact Composition (stacked area) ------------\r\nlet _start = datetime(2024-03-01T00:00:00Z);\r\nlet _end = now();\r\nlet _facility_sk = dynamic([]);\r\nfact_financial_impact\r\n| where detect_ts between (_start .. _end)\r\n| where array_length(_facility_sk) == 0 or facility_sk in (_facility_sk)\r\n| summarize lost_gas = sum(lost_gas_value_usd),\r\n            nsps_fines = sum(nsps_violation_fine_usd)\r\n  by week = startofweek(detect_ts)\r\n| extend lost_gas_log = log10(lost_gas + 1),\r\n         nsps_fines_log = log10(nsps_fines + 1)\r\n| order by week asc\r\n;",
+      "text": "// -- Tile 1.10: Financial Impact Composition (stacked area) ------------\r\nlet _start = datetime(2024-03-01T00:00:00Z);\r\nlet _end = now();\r\nlet _facility_sk = dynamic([]);\r\nfact_financial_impact\r\n| where detect_ts between (_start .. _end)\r\n| where array_length(_facility_sk) == 0 or facility_sk in (_facility_sk)\r\n| summarize lost_gas = sum(lost_gas_value_usd),\r\n            nsps_fines = sum(nsps_violation_fine_usd)\r\n  by day = startofday(detect_ts)\r\n| extend lost_gas_log = log10(lost_gas + 1),\r\n         nsps_fines_log = log10(nsps_fines + 1)\r\n| order by day asc\r\n;",
       "id": "5a41b844-98e2-4571-92c4-b548c9aa8a63",
       "usedVariables": []
     },
@@ -1651,7 +1651,7 @@
         "kind": "inline",
         "dataSourceId": "45111dc0-5b37-4916-bed1-928c6df43884"
       },
-      "text": "let _start = datetime(2025-05-10T00:00:00Z);\r\nlet _end   = now();\r\nlet _facility_sk = dynamic([]);\r\nlet _selected = ['selected_facility'];   // ← dashboard parameter token, not dynamic([])\r\n\r\nlet top_facilities =\r\n    fact_compliance_event\r\n    | where event_ts between (_start .. _end) and is_violation == true\r\n    | where array_length(_facility_sk) == 0 or facility_sk in (_facility_sk)\r\n    | summarize total_violations = count() by facility_sk\r\n    | top 10 by total_violations desc\r\n    | project facility_sk;\r\n\r\nlet fac =\r\n    external_table('dim_facility')\r\n    | where is_current == true\r\n    | summarize arg_max(facility_sk, *) by facility_sk\r\n    | project facility_sk, facility_name;\r\n\r\nfact_compliance_event\r\n| where event_ts between (_start .. _end) and is_violation == true\r\n| where facility_sk in (top_facilities)\r\n| summarize violations = count() by facility_sk, month = startofmonth(event_ts)\r\n| join kind=inner fac on facility_sk\r\n| where array_length(_selected) == 0 or facility_name in (_selected)\r\n| project facility_name, month, violations\r\n| order by violations desc",
+      "text": "let _start = datetime(2025-05-10T00:00:00Z);\r\nlet _end   = now();\r\nlet _facility_sk = dynamic([]);\r\nlet _selected = ['selected_facility'];   // dashboard parameter token\r\n\r\nlet top_facilities =\r\n    fact_compliance_event\r\n    | where event_ts between (_start .. _end) and is_violation == true\r\n    | where array_length(_facility_sk) == 0 or facility_sk in (_facility_sk)\r\n    | summarize total_violations = count() by facility_sk\r\n    | top 10 by total_violations desc\r\n    | project facility_sk;\r\n\r\nlet fac =\r\n    external_table('dim_facility')\r\n    | where is_current == true\r\n    | summarize arg_max(facility_sk, *) by facility_sk\r\n    | project facility_sk, facility_name;\r\n\r\n// Monthly violations for the top facilities, with names. Materialized because\r\n// it's referenced several times below.\r\nlet base = materialize(\r\n    fact_compliance_event\r\n    | where event_ts between (_start .. _end) and is_violation == true\r\n    | where facility_sk in (top_facilities)\r\n    | summarize violations = count() by facility_sk, month = startofmonth(event_ts)\r\n    | join kind=inner fac on facility_sk\r\n    | project facility_name, month, violations\r\n);\r\n\r\n// Your original result: selection applied.\r\nlet primary =\r\n    base\r\n    | where array_length(_selected) == 0 or facility_name in (_selected);\r\n\r\n// Fallback: top 5 facilities by total violations.\r\nlet fallback =\r\n    base\r\n    | where facility_name in (\r\n        ( base\r\n          | summarize total = sum(violations) by facility_name\r\n          | top 5 by total desc\r\n          | project facility_name )\r\n      );\r\n\r\nlet has_data = toscalar(primary | count) > 0;\r\n\r\nunion\r\n    (primary  | where has_data),\r\n    (fallback | where not(has_data))\r\n| project facility_name, month, violations\r\n| order by violations desc",
       "id": "186280f9-a9bf-4767-865a-8569a79b3ca4",
       "usedVariables": [
         "selected_facility"
@@ -1748,7 +1748,7 @@
         "kind": "inline",
         "dataSourceId": "45111dc0-5b37-4916-bed1-928c6df43884"
       },
-      "text": "// -- Tile 1.10: Financial Impact Composition (stacked area) ------------\r\nlet _start = datetime(2024-03-01T00:00:00Z);\r\nlet _end = now();\r\nlet _facility_sk = dynamic([]);\r\nlet _selected = ['selected_facility'];\r\nfact_financial_impact\r\n| where detect_ts between (_start .. _end)\r\n| where array_length(_facility_sk) == 0 or facility_sk in (_facility_sk)\r\n| join kind=inner (dim_facility | where is_current == true\r\n                   | project facility_sk, facility_name) on facility_sk\r\n| where array_length(_selected) == 0 or facility_name in (_selected)\r\n| summarize lost_gas = sum(lost_gas_value_usd),\r\n            nsps_fines = sum(nsps_violation_fine_usd)\r\n  by week = startofweek(detect_ts)\r\n| extend lost_gas_log = log10(lost_gas + 1),\r\n         nsps_fines_log = log10(nsps_fines + 1)\r\n| order by week asc\r\n;",
+      "text": "// -- Tile 1.10: Financial Impact Composition (stacked area) ------------\r\nlet _start = datetime(2024-03-01T00:00:00Z);\r\nlet _end = now();\r\nlet _facility_sk = dynamic([]);\r\nlet _selected = ['selected_facility'];\r\nfact_financial_impact\r\n| where detect_ts between (_start .. _end)\r\n| where array_length(_facility_sk) == 0 or facility_sk in (_facility_sk)\r\n| join kind=inner (dim_facility | where is_current == true\r\n                   | project facility_sk, facility_name) on facility_sk\r\n| where array_length(_selected) == 0 or facility_name in (_selected)\r\n| summarize lost_gas = sum(lost_gas_value_usd),\r\n            nsps_fines = sum(nsps_violation_fine_usd)\r\n  by week = startofday(detect_ts)\r\n| extend lost_gas_log = log10(lost_gas + 1),\r\n         nsps_fines_log = log10(nsps_fines + 1)\r\n| order by week asc\r\n;",
       "id": "8e0990f4-a2f8-4468-8f18-0ce101bea38c",
       "usedVariables": [
         "selected_facility"
