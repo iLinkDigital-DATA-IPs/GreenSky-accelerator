@@ -8,12 +8,12 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "2d020c6b-6189-4bf7-9180-18c5717317e5",
+# META       "default_lakehouse": "f689a941-8f87-46d7-997b-ac53bc83c5c5",
 # META       "default_lakehouse_name": "Operations_LH",
-# META       "default_lakehouse_workspace_id": "f455d12f-81e4-45ae-9bb7-b195846025fe",
+# META       "default_lakehouse_workspace_id": "640876ea-6158-4ffd-8598-5eb210e088a0",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "2d020c6b-6189-4bf7-9180-18c5717317e5"
+# META           "id": "f689a941-8f87-46d7-997b-ac53bc83c5c5"
 # META         }
 # META       ]
 # META     },
@@ -67,7 +67,7 @@ except Exception:
     _end_override   = ""
 
 if RUN_MODE == "incremental":
-    WINDOW_START = pd.Timestamp.now("UTC").floor("D") - pd.Timedelta(days=7)
+    WINDOW_START = pd.Timestamp.now("UTC").floor("D") - pd.Timedelta(days=30)
     WINDOW_END   = pd.Timestamp.now("UTC").floor("D")
 else:
     WINDOW_START = pd.Timestamp(REAL_PLUME_START)

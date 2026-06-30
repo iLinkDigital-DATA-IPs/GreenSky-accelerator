@@ -8,12 +8,12 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "34906cb4-fe95-4d69-8cd4-1319195afe35",
+# META       "default_lakehouse": "f2c3a17e-d2bb-4686-a19c-42d729908353",
 # META       "default_lakehouse_name": "Planetary_computer_LH",
 # META       "default_lakehouse_workspace_id": "640876ea-6158-4ffd-8598-5eb210e088a0",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "34906cb4-fe95-4d69-8cd4-1319195afe35"
+# META           "id": "f2c3a17e-d2bb-4686-a19c-42d729908353"
 # META         }
 # META       ]
 # META     },
